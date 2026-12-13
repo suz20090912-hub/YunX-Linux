@@ -452,7 +452,7 @@ compose.desktop {
             packageName = "YunX-Linux"
             // deb 版本号带移植序号（如 1.3.4.8）：纯 1.3.4 会让 apt 把后续 linux.N 包判成
             // "已是最新" 而跳过安装，一键更新就失效了；序号拼在末段保持纯数字合法格式
-            packageVersion = if (linuxRelease > 0) "$appVersion.$linuxRelease" else appVersion
+            packageVersion = if (isLinuxHost && linuxRelease > 0) "$appVersion.$linuxRelease" else appVersion
             // 注意：jpackage 参数文件解析不支持非 ASCII 描述（本机报 "Input length = 1"），描述保持纯英文
             description = "YunX-Linux - netdisk share-link parser and high-speed downloader (Linux port of YunX for Android)"
             vendor = "YunX-Linux"
