@@ -190,7 +190,9 @@ tasks.register<JavaExec>("testInProcess") {
     classpath = testInProcessClasspath
     args = listOf(
         "com.yunx.app.data.network.VideoLinkParserTest",
+        "com.yunx.app.data.network.BilibiliParserTest",
         "com.yunx.app.data.network.ShareLinkParserTest",
+        "com.yunx.app.data.network.LinkInputRouterTest",
         "com.yunx.app.data.network.StarSeaApiTest",
         "com.yunx.app.data.download.HlsRequestPolicyTest",
         "com.yunx.app.data.download.HttpRangePolicyTest",
@@ -203,13 +205,16 @@ tasks.register<JavaExec>("testInProcess") {
         "com.yunx.app.data.download.ChunkDownloaderDirectTest",
         "com.yunx.app.data.download.DownloadCacheMaintenanceTest",
         "com.yunx.app.data.download.DownloadManagerDirectIntegrationTest",
+        "com.yunx.app.data.download.DashMergedFileNameTest",
         "com.yunx.app.data.db.SecureAccountDaosTest",
         "com.yunx.app.data.storage.StorageMigratorTest",
         "com.yunx.app.data.security.DbKeyStoreTest",
         "com.yunx.app.ui.login.XunleiVerificationPolicyTest",
         "com.yunx.app.data.network.XunleiWebCredentialTest",
+        "com.yunx.app.data.network.XunleiApiPagingTest",
         "com.yunx.app.util.LogRedactorTest",
-        "com.yunx.app.ui.viewmodel.BaiduCloudDownloadHeadersTest"
+        "com.yunx.app.ui.viewmodel.BaiduCloudDownloadHeadersTest",
+        "com.yunx.app.ui.jcef.MergeCookiesByNameTest"
     )
 }
 

@@ -59,6 +59,16 @@ import kotlin.coroutines.coroutineContext
 import kotlin.math.ceil
 import kotlin.math.min
 
+/**
+ * DASH 双轨合轨的临时产物文件名。
+ *
+ * 必须带 `.mp4` 后缀：`FfmpegMuxer` 以 `-c copy` 重封装时没有显式传 `-f`，
+ * ffmpeg 完全依赖输出扩展名推断封装格式；`dash_merged_1` 这类无后缀路径会被
+ * 直接判为 `-22 Invalid argument`，导致合轨必然失败。内置 Java 兜底合轨
+ * （[DashMuxer] 用 FileOutputStream 写出）与保存到下载目录都不依赖此后缀。
+ */
+internal fun dashMergedFileName(id: Long): String = "dash_merged_$id.mp4"
+
 /** 实时下载统计（用于 UI 展示速度/剩余时间/线程数） */
 data class DownloadStats(
     val speed: Long = 0L,        // 字节/秒
@@ -1396,6 +1406,7 @@ class DownloadManager(
             }
         }
         // 没有可用引擎任务（从未建过 / 已丢失 / 已失败）：按 P2P 重新建一个
+        if (engineId.isNotBlank()) removeStaleEnginePartial(task)
         startViaEngine(
             id = id,
             url = task.url,
@@ -1404,6 +1415,30 @@ class DownloadManager(
             platform = if (isP2P) P2PLink.platformFor(task.url) else task.platform,
             saveDirOverride = task.saveDir
         )
+    }
+
+    /**
+     * 重建引擎任务前，清掉「上次没下完」的同名残片。
+     *
+     * Gopeed 遇到目标文件已存在不会覆盖，而是自动改名（`1.txt` → `1 (1).txt`）。
+     * 断点续传时旧引擎任务的半成品留在原地，任务丢失后重建就会产出第二个文件，
+     * 且旧残片永远残缺。这里只在「长度 < 已知总大小」时删除（明确是不完整半成品），
+     * 完整文件（长度 >= 总大小）一律不碰；总大小未知时同样不删，避免误删用户文件。
+     */
+    private fun removeStaleEnginePartial(task: DownloadTaskEntity) {
+        val total = task.totalSize
+        if (total <= 0) return
+        val safe = DownloadPathPolicy.sanitize(task.fileName, "") ?: return
+        val base = engineBaseDir(effectiveSaveDir(task))
+        val dir = if (safe.relativeDirectory.isBlank()) base else File(base, safe.relativeDirectory)
+        val target = File(dir, safe.fileName)
+        if (!target.isFile) return
+        val len = target.length()
+        if (len <= 0L || len >= total) return
+        if (target.delete()) {
+            Log.w(TAG, "重建引擎任务：已删除上次残留的半成品 ${target.name}（$len/$total 字节）")
+            DownloadDebugLog.record(task.id, "清理半成品", "重建前删除 ${target.name}（$len/$total）")
+        }
     }
 
     /** 转发继续给引擎 */
@@ -2645,7 +2680,7 @@ class DownloadManager(
         // HLS 合并产物是 TS：有 ffmpeg 时转封装成 MP4（-c copy），没有则保留 TS
         val (outFile, outName) = prepareHlsOutput(id, task, hlsFile)
         val savedPath = withContext(Dispatchers.IO) {
-            DownloadSaver.save(outName, outFile, effectiveSaveDir(task))
+            DownloadSaver.save(outName, outFile, effectiveSaveDir(task), outFile.length())
         }
             ?: throw IllegalStateException("保存到下载目录失败")
         // 回写真实大小：HLS 链路此前从不写 totalSize，DB 里恒为 0 → UI 显示 0B
@@ -2715,7 +2750,7 @@ class DownloadManager(
         val mergeDir = AppContext.mergeDir.apply { mkdirs() }
         val videoFile = File(mergeDir, "dash_video_$id")
         val audioFile = File(mergeDir, "dash_audio_$id")
-        val mergedFile = File(mergeDir, "dash_merged_$id.mp4")
+        val mergedFile = File(mergeDir, dashMergedFileName(id))
         // 音轨头：内存表优先（入队/恢复时写入）；进程重启后从加密落库字段解回；都没有就不带头
         val audioHeaders = taskMergeAudioHeaders[id]
             ?: loadPersistedMergeAudioHeaders(task.mergeAudioHeadersJson)
@@ -2824,7 +2859,7 @@ class DownloadManager(
             if (total > 0) dao.updateProgress(id, DownloadTaskEntity.STATUS_DOWNLOADING, total, total)
             if (!storagePermissionProvider()) throw IllegalStateException("未授予存储权限，无法保存到下载目录")
             val savedPath = withContext(Dispatchers.IO) {
-                DownloadSaver.save(task.fileName, mergedFile, effectiveSaveDir(task))
+                DownloadSaver.save(task.fileName, mergedFile, effectiveSaveDir(task), mergedFile.length())
             } ?: throw IllegalStateException("保存到下载目录失败")
             val size = mergedFile.length().takeIf { it > 0 } ?: total
             completeWithAvg(id, savedPath, size)
@@ -3135,7 +3170,7 @@ class DownloadManager(
                 DownloadDebugLog.record(id, "动图降级", "合成失败，改为保存静图：$degradedReason")
             }
             val savedPath = withContext(Dispatchers.IO) {
-                DownloadSaver.save(task.fileName, source, effectiveSaveDir(task))
+                DownloadSaver.save(task.fileName, source, effectiveSaveDir(task), source.length())
             } ?: throw IllegalStateException("保存到下载目录失败")
             val size = source.length()
             completeWithAvg(id, savedPath, size)
@@ -3301,7 +3336,7 @@ class DownloadManager(
         total: Long
     ) {
         val savedPath = withContext(Dispatchers.IO) {
-            DownloadSaver.commitDirectPart(part, destDir, finalName)
+            DownloadSaver.commitDirectPart(part, destDir, finalName, total)
         } ?: throw IllegalStateException("直写：无法创建最终文件（目标目录不可用或文件名冲突）")
         dao.updateDirect(id, "", 0)
         completeWithAvg(id, savedPath, total)
@@ -3343,9 +3378,9 @@ class DownloadManager(
             val (outFile, outName) = prepareHlsOutput(id, task, loc.partFile)
             val savedPath = withContext(Dispatchers.IO) {
                 if (outFile === loc.partFile) {
-                    DownloadSaver.commitDirectPart(outFile, loc.destDir, outName)
+                    DownloadSaver.commitDirectPart(outFile, loc.destDir, outName, outFile.length())
                 } else {
-                    DownloadSaver.save(outName, outFile, effectiveSaveDir(task))
+                    DownloadSaver.save(outName, outFile, effectiveSaveDir(task), outFile.length())
                 }
             } ?: throw IllegalStateException("直写：无法创建最终文件（目标目录不可用或文件名冲突）")
             val realSize = File(savedPath).length().takeIf { it > 0 } ?: loc.partFile.length()
@@ -3557,7 +3592,7 @@ class DownloadManager(
                 }
             }
             val savedPath = withContext(Dispatchers.IO) {
-                DownloadSaver.commitDirectPart(part, destDir, loc.finalName)
+                DownloadSaver.commitDirectPart(part, destDir, loc.finalName, total)
             } ?: throw IllegalStateException("直写：无法创建最终文件（目标目录不可用或文件名冲突）")
             dao.updateDirect(id, "", 0)
             completeWithAvg(id, savedPath, total)
@@ -3676,7 +3711,7 @@ class DownloadManager(
             runCatching { com.yunx.app.data.prefs.SettingsRepository().fullFileSha256 }.getOrDefault(false)
         val savedPath = try {
             withContext(Dispatchers.IO) {
-            val dest = DownloadSaver.openDestination(fileName, saveDir)
+            val dest = DownloadSaver.openDestination(fileName, saveDir, total)
                 ?: throw IllegalStateException("无法创建下载目标（下载目录不可用）")
             try {
                 val out = dest.open() ?: throw IllegalStateException("无法打开下载目标输出流")
