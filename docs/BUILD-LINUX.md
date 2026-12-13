@@ -4,7 +4,7 @@
 
 ## 环境要求
 
-已在 **Ubuntu 22.04.5 LTS x86_64** 实机验证；其他 glibc 发行版可参考，未逐一验证。
+已在 **Ubuntu 22.04.5 LTS x86_64** 与 **Ubuntu 24.04.5 LTS x86_64** 实机验证；其他 glibc 发行版可参考，未逐一验证。
 
 | 依赖 | 说明 |
 | --- | --- |
@@ -12,12 +12,13 @@
 | Gradle | 仓库已带 Gradle Wrapper（8.13），无需另装 |
 | `ffmpeg` / `ffplay` | 可选；HLS 预览、DASH 合轨、FFplay 兼容模式使用 |
 | `fakeroot` | `packageDeb` 打 Debian 包需要 |
+| `binutils` | `createRuntimeImage` 的 `jlink` 需要 `objcopy`；缺失时打包报 `Cannot run program "objcopy"` |
 | GTK / NSS / GBM | JCEF 与窗口渲染需要 `libgtk-3-0`、`libnss3`、`libgbm1` |
 | GStreamer | JavaFX 媒体播放需要基础插件；缺失时部分编码回退 FFplay |
 
 ```bash
 sudo apt update
-sudo apt install openjdk-17-jre ffmpeg fakeroot \
+sudo apt install openjdk-17-jre ffmpeg fakeroot binutils \
   libgtk-3-0 libnss3 libgbm1 \
   gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-libav \
@@ -147,6 +148,24 @@ sudo apt install ffmpeg
 ```bash
 sudo apt install fakeroot
 ```
+
+### `packageDeb` 报 `Cannot run program "objcopy": error=2`
+
+`createRuntimeImage` 阶段的 `jlink` 需要 `objcopy`，最小化安装的 Ubuntu 默认不带：
+
+```bash
+sudo apt install binutils
+objcopy --version
+```
+
+装好后重新执行 `packageDeb` 即可，无需清理 `desktop/build/`。
+具体日志在 `desktop/build/compose/logs/createRuntimeImage/jlink-*-out.txt`。
+
+### `apt install` 提示 `.deb` 无法被用户 `_apt` 访问
+
+从用户主目录安装本地 deb 时，APT 沙盒下载进程读不到该文件，会打印
+`N: ... 已脱离沙盒并提权为根用户来进行下载`。这是提示不是错误，安装仍会正常完成；
+想避免该提示可先把 deb 复制到 `/tmp` 再安装。
 
 ### 托盘图标不显示
 

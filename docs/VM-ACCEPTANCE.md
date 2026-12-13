@@ -72,6 +72,31 @@ I/YunX-JCEF: JCEF initialized (attempt 1)
 - 真实桌面点验通过（2026-11-24，用户 Hyper-V Ubuntu 24.04 GNOME）：.7 → .8 经下载页「安装更新」
   + pkexec 密码框完成升级；重启后关于页显示 `1.3.4-linux.8`，不再误报同版本更新。
 
+## 源码构建与安装验收（2026-12-13，Ubuntu 24.04.5 真实桌面）
+
+环境：Hyper-V 虚拟机内的 **Ubuntu 24.04.5 LTS x86_64**（`/etc/os-release` 实测），GNOME 真实桌面会话，非无头环境。
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 编译 | `./gradlew :desktop:compileKotlin --console=plain` | BUILD SUCCESSFUL；`compileDarkMode` 打印「非 Windows 宿主，跳过 darkmode.dll」 |
+| 自动测试 | `./gradlew :desktop:test --console=plain` | BUILD SUCCESSFUL |
+| 开发运行 | `./gradlew :desktop:run --console=plain` | 主窗口正常打开，`I/YunX-JCEF: JCEF initialized (attempt 1)` |
+| 打包 | `./gradlew :desktop:packageDeb --console=plain` | 首次失败于 `createRuntimeImage`，补装 `binutils` 后成功，产出 `yunx-desktop_1.3.4.10-1_amd64.deb` |
+| 安装 | `sudo apt install ./desktop/build/compose/binaries/main/deb/yunx-desktop_*.deb` | `dpkg -s yunx-desktop` 为 `Status: install ok installed` |
+| 安装版启动 | `yunx-desktop` | `which yunx-desktop` 为 `/usr/bin/yunx-desktop`，脱离源码终端可独立启动 |
+
+本次新发现并已补进 [构建文档](BUILD-LINUX.md)：
+
+- 最小化安装的 Ubuntu 不带 `objcopy`，`jlink` 报 `java.io.IOException: Cannot run program "objcopy": error=2`，
+  导致 `packageDeb` 失败；`sudo apt install binutils` 后恢复，故 `binutils` 已列入构建依赖。
+- 从用户主目录 `apt install` 本地 deb 会打印 `N: ... 无法被用户 '_apt' 访问，已脱离沙盒并提权为根用户`，
+  属提示而非错误，安装照常完成。
+
+虚拟机无 GPU 加速时，Chromium 会打印 `Exiting GPU process due to errors during initialization`、
+软件 WebGL 回退与个别 `SSL handshake failed ... net_error -101`；界面与 JCEF 初始化正常，属预期降级。
+
+验收后 `git status --short` 无输出，构建产物未进入版本控制。
+
 ## 待办
 
 - 真实 GitHub Actions 的 tag Release 已实际触发验证（v1.3.4-linux.1 ~ .7 均产出 deb 资产）。
