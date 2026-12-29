@@ -115,11 +115,11 @@ Linux 版不是另起一套功能，而是把 Windows 宿主能力换成 Linux �
 - **分享链接解析** —— 识别夸克 / UC / 迅雷 / 百度 / 139 / 123 / 115 / 光鸭 / 蓝奏云 / 蓝奏云优享版 分享链接并自动匹配提取码，另支持 GitHub 仓库 / 账号 / 文件直链
 - **视频解析与预览** —— 抖音 / 快手 / 微博 / 小红书 / B站 / AcFun / Pixiv 作品链接（短链、口令、整段文案均可）；Linux 默认窗口内预览，编码不支持时切 FFplay；图集可放大，下载支持 DASH 合轨与 Live Photo 合成
 - **高速下载** —— Range 分片并发 + 断点续传 + 慢连接自动换线 + 全局限速；B 站高清分轨两轨并行下载后自动合轨
-- **P2P 下载** —— 磁力 / BT 种子 / ed2k 交给 Gopeed 引擎；支持导入 `.torrent`、Tracker 管理与 DHT 开关
-- **GitHub 浏览与 README 渲染** —— 浏览仓库文件树 / Releases / 账号仓库列表，README 与更新说明以 GFM Markdown 渲染
-- **GitHub 下载镜像自动测速** —— 内置 gh-proxy 系镜像，按延迟与下载速度自动选择；更新包 / 引擎 / 内核 / README 图片统一走镜像
-- **多种登录方式** —— 内嵌 Chromium 登录 / 导入本机浏览器 Cookie / 手动粘贴 Cookie；GitHub 可选 Personal Access Token
-- **多账号与认证备份** —— 网盘与视频平台多账号；「设置 → 认证备份」可加密导出 / 导入全部账号
+- **P2P 下载** —— 磁力 / BT 种子 / ed2k 电驴链接交给 Gopeed 引擎下载；支持导入本地 `.torrent` 种子文件、BT Tracker 服务器二级页管理与 DHT 开关，下载中可查看「种子 / 连接 / 节点」概览
+- **GitHub 浏览与 README 渲染** —— 浏览仓库文件树 / Releases / 账号仓库列表，README 与更新说明以 GFM Markdown 渲染；登录后支持只读访问私有仓库（文件 / 源码 ZIP / Release 附件直连 GitHub API，不走镜像）
+- **GitHub 下载镜像自动测速** —— 内置五个 gh-proxy 系镜像，下载前并发实测每个镜像的延迟与下载速度，按速度自动选最快（设置页可看 ping / 速度、手动刷新、固定某个或自定义前缀），更新包 / 视频引擎 / Gopeed 内核 / README 图片统一走该镜像
+- **多种登录方式** —— 内嵌 Chromium 登录 / 一键导入本机浏览器 Cookie / 手动粘贴 Cookie；GitHub 支持 GitHub App 浏览器登录（Device Flow，需配置后启用）与手动 Personal Access Token
+- **多账号与认证备份** —— 网盘与视频平台都支持多账号（主账号 / 备注 / 逐个退出）；「设置 → 认证备份」可加密导出 / 导入全部账号，换机免重登
 - **桌面体验** —— 深色模式 + 自定义种子色、链接收藏、解析历史、窗口内弹窗覆盖层
 - **引擎管理** —— Gopeed 内核与 FFmpeg 预览引擎集中管理，可下载 / 更新 / 卸载并查看路径与来源
 
@@ -134,6 +134,7 @@ Linux 版不是另起一套功能，而是把 Windows 宿主能力换成 Linux �
 | `~/.yunx-desktop/credential.key` | 凭证加密密钥；搬迁数据目录时必须一起带走 |
 | `~/.yunx-desktop/gopeed/` | Gopeed 引擎与 `engine.pid` |
 | `~/.yunx-desktop/files/yunx-desktop.log` | 运行日志 |
+| `~/.java/.userPrefs/` | 偏好设置（沿用 Linux 上 `java.util.prefs` 的默认本地文件位置；未切换到上游 v1.3.5 的 `~/.yunx-desktop/prefs`，以保留升级前的设置） |
 
 反馈问题前，建议先在应用内「导出日志」，不要直接上传包含 Cookie / Token 的数据库或凭证文件。
 
@@ -168,6 +169,7 @@ Windows 桌面版的原有构建方式仍保留在 **[构建与打包（Windows�
 - Chrome / Chromium 127+ 的 v20 应用绑定 Cookie 无法解密；可用 Firefox 导入，或直接在内嵌浏览器登录。
 - GNOME 等无 XEmbed 托盘的环境不保证显示托盘图标，已做通知兜底。
 - 更新检查在 Linux 上只查询 Linux 版仓库的 Releases，并只匹配 Linux 资产命名（`.deb` / `.AppImage` / `.rpm` / `.tar.gz` / `.tar.xz`）；发布页命名需保持一致。
+- GitHub 浏览器登录（Device Flow）需维护者配置自己的 GitHub App；本移植版未配置，登录弹窗只提供手动 Personal Access Token（公开 / 私有仓库与 Release 附件同样可用）。
 - 其他视频平台尚未逐一实机验证。
 
 ## 文档

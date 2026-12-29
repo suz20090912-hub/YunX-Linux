@@ -3,6 +3,31 @@
 本文件只记录 Linux 版相对上游 Windows 桌面版的版本变化；完整移植细节见
 [Linux 移植记录](docs/LINUX-PORT-FIXES.md)。
 
+## v1.3.5-linux.11（2026-12-29，已发布）
+
+同步上游 Windows 桌面版 **v1.3.5**（tag `v1.3.5`，提交 `503e737`）；Linux 移植改动全部保留。上游在 v1.3.5 之后才合并的 PR #62（百度网盘 P2P 下载）**未**纳入本版。
+
+### 新增（来自上游 1.3.5）
+
+- GitHub 浏览器登录（GitHub App Device Flow）与私有仓库只读访问；登录弹窗保留手动 Personal Access Token。本移植版未配置 GitHub App（`GitHubDeviceAuth.kt` 的 `CLIENT_ID` / `APP_SLUG` 为空），登录弹窗只提供手动 Token。
+- 网盘卡片改用各服务品牌图标（随包内置、不联网加载，未登录整体降透明度，未知平台回退文字头像）。
+- 下载页新增「批量删除已完成任务及本地文件」入口。
+- 上游 1.3.5 的其他界面与体验更新（详见上游 Release 说明）。
+
+### 修复（来自上游 1.3.5）
+
+- 下载稳定性：续传 100% → 归零循环（#165/#126）、断点续传产生重复文件、B 站高清合轨失败（#105/#129）、B 站多 P 只下第一 P（#88）、磁力 / ed2k 链接分流（#90）、迅雷个人盘目录分页（#133）、浏览器插件接管 Range 大小统计（#157）。
+- 网盘与登录：百度转存 errno=2（#104）、百度登录 Cookie 同名去重（#119）、123 云盘整目录分享死循环（#115）、Pixiv 网页登录地址失效（#108）、启动闪屏后无主窗口（#162，jlink 补 `jdk.accessibility`）。
+- 移植手机端一批修复：日志脱敏（#331）、下载路径校验（#330）、蓝奏云解析（#353）、B 站语言路径（#335）、百度 Cookie 校验（#317）、口令 5xx 提示（#318）、暂停不再覆盖已完成 / 已失败状态（#320）等。
+
+### Linux 适配
+
+- `Main.kt`：上游改为所有平台默认启用 `FilePreferencesFactory`（偏好从 `~/.java/.userPrefs` 换到 `~/.yunx-desktop/prefs`）。Linux 上原有 `java.util.prefs` 本就是本地文件，为避免老用户升级后丢主题 / 储存目录等设置，Linux 版只在 Windows 上启用该工厂，沿用旧偏好位置。
+- `AppContext.kt`：合并上游便携版数据迁移（`migrateLegacyPortableData`）与 Linux 文件权限收紧（目录 700、数据库 / 密钥 600）。
+- `desktop/build.gradle.kts`：跟随上游在 jlink 模块清单补 `jdk.accessibility`（#162）。
+- `README.md`：功能清单同步 1.3.5 新增项（GitHub 登录 / 私有仓库、P2P 等）并保留 Linux 说明与限制。
+- `version.txt`：`1.3.5` + `LinuxRelease=11`；deb 版本 `1.3.5.11-1`，tag `v1.3.5-linux.11`。
+
 ## v1.3.4-linux.10（2026-11-24，已发布）
 
 ### 修复 / 体验

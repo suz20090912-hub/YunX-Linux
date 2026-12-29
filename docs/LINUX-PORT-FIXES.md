@@ -1,6 +1,6 @@
 # Linux 移植版问题修复记录
 
-基线：官方 `v1.3.4`（`version.txt` = `1.3.4`，最后提交 `2026-11-13 chore(1.3.4): 版本号提升到 1.3.4`）。
+基线：官方 `v1.3.5`（`version.txt` = `1.3.5`，tag `v1.3.5` / 提交 `503e737`）；以下历史条目写于 v1.3.4 基线时期，v1.3.5 同步见文末。
 本记录对应《YunX-常见问题清单-终稿.md》里「在 Linux 上会复现 / 新引入」的问题，按由易到难分三批修复。
 
 验证方式：`./gradlew :desktop:compileKotlin`（仓库无 `gradlew` 时用 Gradle 8.13 发行版 + JDK 17）。
@@ -192,3 +192,16 @@ curl -s http://127.0.0.1:18899/api/v1/info
 - 真机复核更正：.8 上点链接**其实拉起了浏览器**（后台堆标签），但窗口不前台、应用无反馈，观感即"没反应"。
 - `openUrl` 返回 Boolean；Linux 拉起后 `raiseBrowserWindow()` 用 xdotool 按浏览器 class（firefox/Google-chrome/chromium/Microsoft-edge）search + windowactivate + windowraise，全部 2s 上限；Wayland / 无 xdotool 静默跳过。
 - 新增 `ui/UrlOpener.kt` 的 `openUrlWithFeedback`：成功/失败 Snackbar；9 处外链调用点全部改走它。
+
+## 上游 v1.3.5 同步（2026-12-29，v1.3.5-linux.11）
+
+- 合并上游 tag `v1.3.5`（`503e737`，27 个提交），基线由 v1.3.4 升到 v1.3.5；上游 1.3.5 之后才合并的 PR #62（百度网盘 P2P）未纳入。
+- 手工解决 2 处冲突：
+  - `README.md`：保留 Linux 版说明与安装 / 构建段落，功能清单同步上游 1.3.5 新增项（GitHub 浏览器登录 / 私有仓库只读、P2P 详情、镜像测速详情等），不带入 Windows 专属条目（通知中心进度、Windows 系统集成）。
+  - `AppContext.kt`：`init()` 同时保留 Linux 权限收紧（`UnixPermissions`）与上游新增的便携版数据迁移（`migrateLegacyPortableData`，Linux 上 `isPortable=false` 时直接返回）。
+- Linux 适配点：
+  - **偏好存储**：上游 `Main.kt` 无条件下发 `-Djava.util.prefs.PreferencesFactory=FilePreferencesFactory`，会在 Linux 上把偏好从 `~/.java/.userPrefs`（v1.3.4 及以前 Linux 使用）换到 `~/.yunx-desktop/prefs`，老用户升级后设置会丢且 Java 默认键值格式为 XML、上游迁移只处理 Windows 注册表。Linux 版改为仅在 Windows 上启用该工厂（`Main.kt`），Linux 沿用旧偏好位置。
+  - **jlink 模块**：`desktop/build.gradle.kts` 的 `modules(...)` 跟随上游加 `jdk.accessibility`（#162）。
+  - **GitHub 登录**：`GitHubDeviceAuth.kt` 的 `CLIENT_ID` / `APP_SLUG` 仍为空（未注册 GitHub App），登录弹窗自动只显示手动 Personal Access Token 表单，功能可用。
+  - 其他上游改动（品牌图标、下载稳定性修复、百度 / 123 / Pixiv 修复、手机端修复移植等）与 Linux 无关，自动合并。
+- 验证：Windows 本机 `:desktop:compileKotlin`、`:desktop:test`、`:desktop:testInProcess`（131 项）通过；Linux 真机 / 模拟机验证见 `docs/VM-ACCEPTANCE.md`。
