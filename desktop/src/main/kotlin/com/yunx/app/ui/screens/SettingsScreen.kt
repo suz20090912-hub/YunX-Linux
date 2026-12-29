@@ -193,6 +193,14 @@ fun SettingsScreen(
     }
     // 下载保存目录：本地状态驱动 UI 刷新，同时同步 Preferences
     val settingsRepo = remember { SettingsRepository() }
+    // 按平台线程数缓存到 Compose 状态：Preferences 本身不触发重组，
+    // 子弹窗改完线程数后必须更新该状态，外层列表卡片才会立刻刷新显示。
+    var threadValues by remember {
+        mutableStateOf(
+            threadPlatformSections.flatMap { it.items }
+                .associate { it.platform to settingsRepo.downloadThreadsFor(it.platform) }
+        )
+    }
     var downloadDirUri by remember { mutableStateOf(settingsRepo.downloadDirUri) }
     var showDevMenu by remember { mutableStateOf(false) }
     // 诊断模式开关（开发调试菜单里）：本地状态驱动 UI，运行态在 DiagnosticLog 里（改完立刻生效）
@@ -885,7 +893,7 @@ fun SettingsScreen(
                         ThreadPlatformGrid(
                             items = section.items,
                             twoColumns = threadGridTwoColumns,
-                            currentOf = { settingsRepo.downloadThreadsFor(it) },
+                            currentOf = { threadValues[it] ?: settingsRepo.downloadThreadsFor(it) },
                             onClick = { item ->
                                 selectedThreadPlatform = item
                                 showPlatformThreadDialog = true
@@ -906,7 +914,8 @@ fun SettingsScreen(
         onDismissRequest = { showPlatformThreadDialog = false },
         title = { Text("${selectedThreadPlatform.label}线程数") },
         text = {
-            val current = settingsRepo.downloadThreadsFor(selectedThreadPlatform.platform)
+            val current = threadValues[selectedThreadPlatform.platform]
+                ?: settingsRepo.downloadThreadsFor(selectedThreadPlatform.platform)
             Column(
                 modifier = Modifier
                     .heightIn(max = 320.dp)
@@ -923,6 +932,7 @@ fun SettingsScreen(
                                 threads = current,
                                 onSelect = { v ->
                                     settingsRepo.setDownloadThreads(selectedThreadPlatform.platform, v)
+                                    threadValues = threadValues + (selectedThreadPlatform.platform to v)
                                     showPlatformThreadDialog = false
                                 },
                                 modifier = Modifier.weight(1f)

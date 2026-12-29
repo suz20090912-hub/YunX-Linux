@@ -112,6 +112,17 @@ I/YunX-JCEF: JCEF initialized (attempt 1)
 
 验收后 Windows 仓库仅补本文档验收记录，其余合并内容未再改动。
 
+## 线程数弹窗刷新修复验收（2026-12-29，v1.3.5-linux.12，Ubuntu 24.04 虚拟机）
+
+环境：Hyper-V Ubuntu 24.04 GNOME（主机名 `suz-Virtual-Machine`，经远程桌面连接操作），代码以 git bundle 导入
+`~/YunX-Linux-1.3.5.12-test`（分支 `fix/thread-dialog-refresh`，提交 `1e35e56`），由用户实际执行
+`./gradlew :desktop:packageDeb` 与 `sudo apt install` 覆盖安装。
+
+| 项目 | 实测结果 |
+| --- | --- |
+| deb 安装 | `dpkg -s yunx-desktop` 显示 `Version: 1.3.5.12-1`（由 `1.3.5.11-1` 正常覆盖升级；安装中 `_apt` 沙盒提示属已知无害提示） |
+| 应用版本 | 关于页显示 `v1.3.5-linux.12`（用户确认验收通过） |
+| 线程数选择即时刷新 | 设置 → 下载线程数 → 进入平台二级弹窗选新线程数 → 返回列表，卡片数字无需退出弹窗立即更新；用户确认「可以了」 |
 ## 待办
 
 - 真实 GitHub Actions 的 tag Release 已实际触发验证（v1.3.4-linux.1 ~ .7 均产出 deb 资产）。

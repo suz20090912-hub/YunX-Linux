@@ -205,3 +205,10 @@ curl -s http://127.0.0.1:18899/api/v1/info
   - **GitHub 登录**：`GitHubDeviceAuth.kt` 的 `CLIENT_ID` / `APP_SLUG` 仍为空（未注册 GitHub App），登录弹窗自动只显示手动 Personal Access Token 表单，功能可用。
   - 其他上游改动（品牌图标、下载稳定性修复、百度 / 123 / Pixiv 修复、手机端修复移植等）与 Linux 无关，自动合并。
 - 验证：Windows 本机 `:desktop:compileKotlin`、`:desktop:test`、`:desktop:testInProcess`（131 项）通过；Linux 真机 / 模拟机验证见 `docs/VM-ACCEPTANCE.md`。
+
+## 下载线程数弹窗显示刷新修复（2026-12-29，v1.3.5-linux.12）
+
+- 现象：设置 → 下载线程数，点进某平台选完线程数自动退回平台列表后，该平台卡片仍显示旧线程数；退出整个弹窗重进才显示新值。
+- 根因：平台卡片 `currentOf` 与二级弹窗 `current` 直接读 `settingsRepo.downloadThreadsFor()`（`java.util.prefs.Preferences`），未接入 Compose 状态；二级弹窗 `onSelect` 只写配置并置 `showPlatformThreadDialog = false`，外层弹窗不重组。上游 v1.3.5 原生代码同样如此（实际配置已写入生效，仅 UI 显示滞后），随上游同步带入。
+- 修复（`ui/screens/SettingsScreen.kt`）：新增 Compose 状态 `threadValues: Map<String, Int>` 保存各平台当前线程数（初值读自 `SettingsRepository`）；外层 `currentOf` 与二级弹窗 `current` 均优先读 `threadValues`；`onSelect` 在 `setDownloadThreads` 后同步更新 `threadValues = threadValues + (platform to v)`。迅雷固定 8 线程不可改逻辑不变。
+- 验证：Windows 本机 `:desktop:compileKotlin`、`:desktop:test` 通过；Ubuntu 24.04 虚拟机实测 `1.3.5.12-1` 选完立即刷新（见 `docs/VM-ACCEPTANCE.md`）。
