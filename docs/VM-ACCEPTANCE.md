@@ -97,6 +97,21 @@ I/YunX-JCEF: JCEF initialized (attempt 1)
 
 验收后 `git status --short` 无输出，构建产物未进入版本控制。
 
+## 上游 v1.3.5 同步验收（2026-12-29，v1.3.5-linux.11，Hyper-V Ubuntu 24.04 真实桌面）
+
+环境：Hyper-V 虚拟机（Default Switch）内 Ubuntu 24.04 GNOME 真实桌面，主机名 `suz-Virtual-Machine`。
+代码来源：本地合并提交 `cf78d43`（分支 `sync/v1.3.5`，基线 tag `v1.3.5`=`503e737`）以 git bundle 导入虚拟机，
+在 `~/YunX-Linux-1.3.5-test` 内由用户实际编译、打包并安装。
+
+| 项目 | 实测结果（截图核验） |
+| --- | --- |
+| deb 安装 | `dpkg -s yunx-desktop`：`Status: install ok installed`、`Version: 1.3.5.11-1` |
+| 应用启动与关于页 | 正常启动；关于页显示「云析 / YunX-Linux · Linux 版 · v1.3.5-linux.11」 |
+| GitHub 登录入口 | 网盘页 GitHub「去登录」弹出「登录 GitHub」对话框：因未配置 GitHub App（`CLIENT_ID`/`APP_SLUG` 为空），按预期回退显示手动 Personal Access Token 表单（含「私有仓库请使用仅授权所需仓库、只读权限的细粒度 Token」提示及「验证并保存」按钮） |
+| Windows 端自动测试（同步时同代码） | `:desktop:compileKotlin`、`:desktop:test`、`:desktop:testInProcess` 均通过（131 tests OK） |
+
+验收后 Windows 仓库仅补本文档验收记录，其余合并内容未再改动。
+
 ## 待办
 
 - 真实 GitHub Actions 的 tag Release 已实际触发验证（v1.3.4-linux.1 ~ .7 均产出 deb 资产）。
